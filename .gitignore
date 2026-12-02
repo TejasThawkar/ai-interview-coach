@@ -1,0 +1,55 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments
+.venv/
+.venv-adk/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Testing artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Experimental tests inside src (keep root tests/)
+/src/test_*.py
+
+# Local databases and generated data
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/knowledge_base/
+*.db-journal
+data/chroma_db/
+data/uploads/
+
+# Uploaded sample knowledge-base document
+java_interview_notes_upload.md
+
+# Logs and generated files
+*.log
+*.tmp
+
+# IDE and editor
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Generated ChromaDB test artifacts
+data/test_chroma_rollback/
+# Local diagnostic scripts
+/tests/inspect_retrieval_scores.py
