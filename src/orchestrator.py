@@ -95,6 +95,8 @@ class InterviewOrchestrator:
 
         # Application-level interview state.
         self.interview_session_id: str | None = None
+        self.interview_domain: str | None = None
+        self.interview_experience: str | None = None
         self.interview_history: list[dict[str, str]] = []
 
     # -----------------------------------------------------
@@ -349,6 +351,8 @@ class InterviewOrchestrator:
             raise ValueError("Cannot restore interview without a current question.")
 
         self.interview_session_id = f"interview_{uuid.uuid4().hex}"
+        self.interview_domain = domain
+        self.interview_experience = experience
         self.interview_history = []
 
         # Restore the first question.
@@ -400,7 +404,8 @@ class InterviewOrchestrator:
         self.interview_session_id = (
             f"interview_{uuid.uuid4().hex}"
         )
-
+        self.interview_domain = domain
+        self.interview_experience = experience
         self.interview_history = []
 
         prompt = f"""
@@ -451,10 +456,21 @@ Ensure the question is complete.
 
         transcript = self._build_interview_context()
 
+        domain_context = (
+            f"Interview domain: {self.interview_domain}\n"
+            if self.interview_domain
+            else ""
+        )
+        experience_context = (
+            f"Candidate experience: {self.interview_experience}\n"
+            if self.interview_experience
+            else ""
+        )
+
         prompt = f"""
 Continue the existing technical interview.
 
-Previous conversation:
+{domain_context}{experience_context}Previous conversation:
 {transcript}
 
 The candidate has just submitted their latest answer.
@@ -517,96 +533,37 @@ Candidate answer:
 Evaluate objectively and return the required structured evaluation.
 """.strip()
 
-        providers = (
-            ["gemini", "ollama"]
-            if self.provider_mode == "auto"
-            else [self.provider_mode]
+        started_at = time.perf_counter()
+
+        raw_result, provider, fallback_used = (
+            await self._run_with_fallback(
+                role="evaluator",
+                prompt=prompt,
+                session_prefix="evaluation",
+            )
         )
 
-        started_at = time.perf_counter()
-        last_error: BaseException | None = None
+        evaluation = InterviewEvaluation.model_validate_json(raw_result)
 
-        for index, provider in enumerate(providers):
-            runner = self.evaluator_runners.get(provider)
+        model = (
+            os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+            if provider == "gemini"
+            else os.getenv("OLLAMA_MODEL", "qwen3:8b")
+        )
 
-            if runner is None:
-                raise AIProviderError(
-                    f"Evaluator runner for provider '{provider}' "
-                    "is unavailable"
-                )
+        result = ProviderResult(
+            provider=provider,
+            model=model,
+            fallback_used=fallback_used,
+            latency_seconds=round(
+                time.perf_counter() - started_at,
+                2,
+            ),
+            evaluation=evaluation,
+        )
 
-            session_id = f"evaluation_{uuid.uuid4().hex}"
-            app_name = (
-                f"{self.app_name}_evaluator_{provider}"
-            )
-
-            try:
-                raw_result = await self._run_agent(
-                    runner,
-                    app_name,
-                    session_id,
-                    prompt,
-                )
-
-                evaluation = (
-                    InterviewEvaluation.model_validate_json(
-                        raw_result
-                    )
-                )
-
-                model = (
-                    os.getenv(
-                        "GEMINI_MODEL",
-                        "gemini-3.5-flash",
-                    )
-                    if provider == "gemini"
-                    else os.getenv(
-                        "OLLAMA_MODEL",
-                        "qwen3:8b",
-                    )
-                )
-
-                result = ProviderResult(
-                    provider=provider,
-                    model=model,
-                    fallback_used=(
-                        provider == "ollama" and index > 0
-                    ),
-                    latency_seconds=round(
-                        time.perf_counter() - started_at,
-                        2,
-                    ),
-                    evaluation=evaluation,
-                )
-
-                self.last_evaluation_result = result
-                return result
-
-            except Exception as error:
-                last_error = error
-
-                should_fallback = (
-                    self.provider_mode == "auto"
-                    and provider == "gemini"
-                    and index == 0
-                    and self._is_retryable_provider_error(error)
-                )
-
-                if not should_fallback:
-                    raise AIProviderError(
-                        f"{provider.capitalize()} evaluation failed: "
-                        f"{error}"
-                    ) from error
-
-                logger.warning(
-                    "Gemini evaluator failed with a retryable error. "
-                    "Falling back to local Ollama. Error: %s",
-                    error,
-                )
-
-        raise AIProviderError(
-            f"All configured evaluation providers failed: {last_error}"
-        ) from last_error
+        self.last_evaluation_result = result
+        return result
 
     async def evaluate_answer(
         self,
@@ -742,16 +699,23 @@ Ensure the weekly plans are sequential and cover the complete duration.
 
         roadmap = PreparationRoadmap.model_validate_json(result)
 
+        def _norm(value: str) -> str:
+            return re.sub(r"\s+", " ", value).strip().casefold()
+
         if (
-            roadmap.domain != domain
-            or roadmap.target_role != target_role
-            or roadmap.experience != experience
+            _norm(roadmap.domain) != _norm(domain)
+            or _norm(roadmap.target_role) != _norm(target_role)
+            or _norm(roadmap.experience) != _norm(experience)
             or roadmap.duration_weeks != duration_weeks
             or roadmap.weekly_hours != weekly_hours
         ):
             raise ValueError(
                 "Generated roadmap does not match the requested parameters."
             )
+
+        roadmap.domain = domain
+        roadmap.target_role = target_role
+        roadmap.experience = experience
 
         logger.info(
             "Preparation roadmap generated using %s. Fallback used: %s",

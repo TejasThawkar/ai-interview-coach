@@ -54,9 +54,14 @@ for key, value in defaults.items():
 
 st.header("1. Select Your Preparation Roadmap")
 
+default_roadmap_id = (
+    (st.session_state.get("roadmap_data") or {}).get("roadmap_id", "")
+)
+
 roadmap_id = st.text_input(
     "Roadmap ID",
-    value="4a9369ce-e6b9-4650-8a3b-ec713fe5f0de",
+    value=default_roadmap_id,
+    placeholder="Enter or paste a preparation roadmap ID...",
     help="Enter the ID of an existing preparation roadmap.",
     key="learning_roadmap_id",
 )

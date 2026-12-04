@@ -149,92 +149,124 @@ class InterviewService:
             "status": "in_progress",
         }
 
+    def _get_feedback_orchestrator(self, interview_id: str):
+        """Return (interview, orchestrator, should_close) for active or completed interviews."""
+        interview = self.repository.get_interview(interview_id)
+
+        if interview is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Interview session not found.",
+            )
+
+        if interview.status == "in_progress":
+            interview, orchestrator = self._get_active_session(interview_id)
+            return interview, orchestrator, False
+
+        orchestrator = self.sessions.get(interview_id)
+        if orchestrator is not None:
+            return interview, orchestrator, False
+
+        return interview, InterviewOrchestrator(), True
+
     async def evaluate_answer(
         self,
         interview_id: str,
         answer_id: str,
     ):
-        interview, orchestrator = self._get_active_session(interview_id)
-
-        answer = self._get_answer(interview_id, answer_id)
-
-        if answer.evaluation is not None:
-            raise HTTPException(
-                status_code=409,
-                detail="This answer has already been evaluated.",
-            )
-
-        result = await orchestrator.evaluate_answer_with_metadata(
-            question=answer.question,
-            candidate_answer=answer.candidate_answer,
+        _, orchestrator, should_close = self._get_feedback_orchestrator(
+            interview_id
         )
 
-        saved = self.repository.save_evaluation(
-            answer_id=answer_id,
-            evaluation=result.evaluation,
-            provider=result.provider,
-            model=result.model,
-            fallback_used=result.fallback_used,
-            latency_seconds=result.latency_seconds,
-        )
+        try:
+            answer = self._get_answer(interview_id, answer_id)
 
-        if not saved:
-            raise HTTPException(
-                status_code=409,
-                detail="Evaluation could not be saved.",
+            if answer.evaluation is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="This answer has already been evaluated.",
+                )
+
+            result = await orchestrator.evaluate_answer_with_metadata(
+                question=answer.question,
+                candidate_answer=answer.candidate_answer,
             )
 
-        return result
+            saved = self.repository.save_evaluation(
+                answer_id=answer_id,
+                evaluation=result.evaluation,
+                provider=result.provider,
+                model=result.model,
+                fallback_used=result.fallback_used,
+                latency_seconds=result.latency_seconds,
+            )
+
+            if not saved:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Evaluation could not be saved.",
+                )
+
+            return result
+        finally:
+            if should_close:
+                await orchestrator.close()
 
     async def generate_coaching(
         self,
         interview_id: str,
         answer_id: str,
     ):
-        interview, orchestrator = self._get_active_session(interview_id)
-
-        answer = self._get_answer(interview_id, answer_id)
-
-        if answer.evaluation is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Evaluate the answer before requesting coaching.",
-            )
-
-        if answer.coaching is not None:
-            raise HTTPException(
-                status_code=409,
-                detail="Coaching has already been generated for this answer.",
-            )
-
-        evaluation = InterviewEvaluation(
-            score=answer.evaluation.score,
-            technical_accuracy=answer.evaluation.technical_accuracy,
-            explanation_quality=answer.evaluation.explanation_quality,
-            strengths=answer.evaluation.strengths,
-            weaknesses=answer.evaluation.weaknesses,
-            improvement_suggestions=answer.evaluation.improvement_suggestions,
-            overall_feedback=answer.evaluation.overall_feedback,
+        _, orchestrator, should_close = self._get_feedback_orchestrator(
+            interview_id
         )
 
-        result = await orchestrator.generate_coaching(
-            question=answer.question,
-            candidate_answer=answer.candidate_answer,
-            evaluation=evaluation,
-        )
+        try:
+            answer = self._get_answer(interview_id, answer_id)
 
-        saved = self.repository.save_coaching(
-            answer_id=answer_id,
-            coaching=result,
-        )
+            if answer.evaluation is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Evaluate the answer before requesting coaching.",
+                )
 
-        if not saved:
-            raise HTTPException(
-                status_code=409,
-                detail="Coaching could not be saved.",
+            if answer.coaching is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Coaching has already been generated for this answer.",
+                )
+
+            evaluation = InterviewEvaluation(
+                score=answer.evaluation.score,
+                technical_accuracy=answer.evaluation.technical_accuracy,
+                explanation_quality=answer.evaluation.explanation_quality,
+                strengths=answer.evaluation.strengths,
+                weaknesses=answer.evaluation.weaknesses,
+                improvement_suggestions=answer.evaluation.improvement_suggestions,
+                overall_feedback=answer.evaluation.overall_feedback,
             )
 
-        return result
+            result = await orchestrator.generate_coaching(
+                question=answer.question,
+                candidate_answer=answer.candidate_answer,
+                evaluation=evaluation,
+            )
+
+            saved = self.repository.save_coaching(
+                answer_id=answer_id,
+                coaching=result,
+            )
+
+            if not saved:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Coaching could not be saved.",
+                )
+
+            return result
+        finally:
+            if should_close:
+                await orchestrator.close()
 
     def get_interview_history(self, interview_id: str):
         interview = self.repository.get_interview(interview_id)

@@ -1,4 +1,5 @@
 
+import os
 import requests
 from typing import Sequence
 
@@ -6,12 +7,20 @@ from typing import Sequence
 class EmbeddingService:
     def __init__(
         self,
-        base_url: str = "http://127.0.0.1:11434",
-        model: str = "nomic-embed-text",
+        base_url: str | None = None,
+        model: str | None = None,
         timeout: int = 120,
     ):
-        self.base_url = base_url.rstrip("/")
-        self.model = model
+        resolved_base_url = (
+            base_url
+            or os.getenv("OLLAMA_BASE_URL")
+            or os.getenv("OLLAMA_API_BASE")
+            or "http://127.0.0.1:11434"
+        )
+        self.base_url = resolved_base_url.rstrip("/")
+        self.model = (
+            model or os.getenv("OLLAMA_EMBED_MODEL") or "nomic-embed-text"
+        )
         self.timeout = timeout
 
     def embed_text(self, text: str) -> list[float]:

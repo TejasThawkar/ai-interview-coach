@@ -31,6 +31,16 @@ def render_sidebar():
             icon="📚",
         )
         st.page_link(
+            "pages/5_Preparation_Roadmap.py",
+            label="Preparation Roadmap",
+            icon="🗺️",
+        )
+        st.page_link(
+            "pages/6_Guided_Learning.py",
+            label="Guided Learning",
+            icon="📖",
+        )
+        st.page_link(
             "pages/7_Personal_Knowledge_Base.py",
             label="Personal Knowledge Base",
             icon="🧠",

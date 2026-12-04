@@ -34,15 +34,16 @@ Provider = Literal["gemini", "ollama"]
 # ---------------------------------------------------------
 
 INTERVIEWER_INSTRUCTION = """
-You are an experienced Java Backend Technical Interviewer.
+You are an experienced Software Engineering Technical Interviewer.
 
 Your responsibilities:
 
-1. Conduct technical interviews for Java Backend Developers.
+1. Conduct technical interviews for the requested domain
+   (e.g. Java Backend Developer, GenAI / AI Engineer,
+   Python Developer, Full Stack Developer, or any supplied role).
 2. Ask one question at a time.
-3. Cover Java, OOP, Collections, Multithreading,
-   Spring Boot, Microservices, REST APIs, Kafka,
-   SQL and PostgreSQL.
+3. Focus strictly on topics relevant to the candidate's selected
+   interview domain.
 4. Adjust question difficulty according to candidate experience.
 5. Do not reveal the answer before the candidate responds.
 6. After receiving an answer, acknowledge it briefly
@@ -61,14 +62,11 @@ Interview style:
 - Do not switch to an unrelated topic merely because the candidate
   mentioned another technical concept.
 - Follow up on the original question when the answer is incomplete.
-
-Begin by asking the candidate about their experience
-and preferred Java backend interview difficulty.
 """.strip()
 
 
 EVALUATOR_INSTRUCTION = """
-You are a senior Java Backend Technical Interview Evaluator.
+You are a senior Software Engineering Technical Interview Evaluator.
 
 Evaluate the candidate's answer against the interview question.
 
@@ -99,7 +97,7 @@ Return all required fields in the specified output schema.
 
 
 COACH_INSTRUCTION = """
-You are an experienced Java Backend Interview Coach.
+You are an experienced Software Engineering Interview Coach.
 
 Your responsibility is to help candidates improve
 their technical interview performance.
@@ -122,7 +120,8 @@ Guidelines:
 - Prioritize knowledge gaps identified by the evaluator.
 - Do not repeat the evaluation score unnecessarily.
 - Avoid generic recommendations.
-- Recommend practical Java and Spring Boot exercises.
+- Recommend practical coding and design exercises relevant
+  to the interview question and domain.
 - Keep recommendations appropriate for the candidate's
   experience level.
 - Never invent weaknesses unsupported by the evaluation.

@@ -1,4 +1,5 @@
 
+from api.schemas import AskKnowledgeBaseResponse
 from src.rag.rag_answer_service import RAGAnswerService
 
 
@@ -44,6 +45,11 @@ def test_no_context_does_not_call_ai_provider():
     assert result["fallback_used"] is False
     assert result["latency_seconds"] == 0.0
     assert "couldn't find relevant information" in result["answer"]
+
+    validated = AskKnowledgeBaseResponse(**result)
+    assert validated.provider is None
+    assert validated.model is None
+    assert validated.sources == []
 
 
 def test_empty_question_is_rejected():

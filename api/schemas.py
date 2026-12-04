@@ -200,8 +200,8 @@ class KnowledgeBaseSourceResponse(BaseModel):
 class AskKnowledgeBaseResponse(BaseModel):
     answer: str
     sources: list[KnowledgeBaseSourceResponse]
-    provider: str
-    model: str
+    provider: str | None = None
+    model: str | None = None
     fallback_used: bool
     latency_seconds: float
 

@@ -30,10 +30,6 @@ class TextProviderResult(BaseModel):
     text: str
 
 
-
-from pydantic import BaseModel, Field
-
-
 class InterviewCoachFeedback(BaseModel):
     performance_summary: str
 

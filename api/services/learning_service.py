@@ -73,11 +73,6 @@ class LearningService:
 
         return self._serialize_session(session)
 
-
-        session = self.repository.get_learning_session(session_id)
-
-        return self._serialize_session(session)
-
     # -------------------------------------------------
     # GENERATE LESSONS
     # -------------------------------------------------
