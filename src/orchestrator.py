@@ -144,12 +144,24 @@ class InterviewOrchestrator:
             session_id=session_id,
             new_message=message,
         ):
+            logger.info(
+            "ADK event: author=%s, final=%s, partial=%s, "
+            "content=%s",
+            event.author,
+            event.is_final_response(),
+            getattr(event, "partial", None),
+            bool(event.content),
+        )
             if event.is_final_response() and event.content:
                 final_text = "".join(
                     part.text or ""
                     for part in (event.content.parts or [])
                     if part.text
                 )
+        logger.info(
+            "Final agent response length: %s characters",
+            len(final_text or ""),
+        )
 
         if not final_text or not final_text.strip():
             raise AIProviderError(

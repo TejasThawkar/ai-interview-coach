@@ -106,6 +106,9 @@ class RoadmapService:
             ],
         }
 
+    def get_all_roadmaps(self):
+        return self.repository.get_all_roadmaps()
+
     def get_roadmap_versions(
         self,
         domain: str,

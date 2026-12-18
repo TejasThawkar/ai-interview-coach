@@ -78,6 +78,30 @@ class RoadmapRepository:
 
             return db.scalars(statement).first()
 
+    def get_all_roadmaps(self):
+        with SessionLocal() as db:
+            statement = (
+                select(Roadmap)
+                .order_by(Roadmap.created_at.desc())
+            )
+
+            roadmaps = db.scalars(statement).all()
+
+            return [
+                {
+                    "roadmap_id": roadmap.roadmap_id,
+                    "domain": roadmap.domain,
+                    "target_role": roadmap.target_role,
+                    "experience": roadmap.experience,
+                    "duration_weeks": roadmap.duration_weeks,
+                    "weekly_hours": roadmap.weekly_hours,
+                    "version": roadmap.version,
+                    "status": roadmap.status,
+                    "created_at": roadmap.created_at.isoformat(),
+                }
+                for roadmap in roadmaps
+            ]
+
     def get_roadmap_versions(
         self,
         domain: str,

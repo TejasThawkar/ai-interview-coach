@@ -9,6 +9,7 @@ from api.schemas import (
     RoadmapVersionResponse,
     UpdateWeekStatusRequest,
     UpdateWeekStatusResponse,
+    RoadmapListItemResponse,
 )
 
 router = APIRouter(
@@ -35,6 +36,13 @@ async def generate_roadmap(
         weekly_hours=payload.weekly_hours,
     )
 
+@router.get(
+    "",
+    response_model=list[RoadmapListItemResponse],
+)
+async def get_all_roadmaps(request: Request):
+    service = request.app.state.roadmap_service
+    return service.get_all_roadmaps()
 
 @router.get(
     "/versions",
