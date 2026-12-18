@@ -2,6 +2,8 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+import os
+import requests
 
 from database.connection import init_db
 from api.services.interview_service import InterviewService
@@ -68,4 +70,45 @@ async def health_check():
     return {
         "status": "healthy",
         "application": "AI Interview Coach",
+    }
+
+@app.get("/api/settings")
+async def get_application_settings():
+    """Return safe, read-only application configuration."""
+
+    ollama_url = os.getenv(
+        "OLLAMA_BASE_URL",
+        "http://localhost:11434"
+    ).rstrip("/")
+
+    ollama_connected = False
+
+    try:
+        response = requests.get(
+            f"{ollama_url}/api/tags",
+            timeout=3
+        )
+        ollama_connected = response.status_code == 200
+    except requests.RequestException:
+        ollama_connected = False
+
+    return {
+        "application": {
+            "name": "AI Interview Coach",
+            "version": app.version,
+        },
+        "ai": {
+            "provider": os.getenv("AI_PROVIDER", "auto").lower(),
+            "gemini_model": os.getenv(
+                "GEMINI_MODEL",
+                "gemini-3.5-flash"
+            ),
+            "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+            "ollama_model": os.getenv(
+                "OLLAMA_MODEL",
+                "qwen3:8b"
+            ),
+            "ollama_base_url": ollama_url,
+            "ollama_connected": ollama_connected,
+        },
     }

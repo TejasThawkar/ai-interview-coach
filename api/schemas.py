@@ -74,6 +74,16 @@ class RoadmapVersionResponse(BaseModel):
     created_at: str
     status: str
 
+class RoadmapListItemResponse(BaseModel):
+    roadmap_id: str
+    domain: str
+    target_role: str
+    experience: str
+    duration_weeks: int
+    weekly_hours: int
+    version: int
+    status: str
+    created_at: str
 
 class UpdateWeekStatusRequest(BaseModel):
     status: str = Field(
